@@ -104,6 +104,22 @@ export interface Options
 	 */
 	prerenderEnvironment?: 'workerd' | 'node';
 
+	/**
+	 * The Wrangler environment to use when building and deploying.
+	 *
+	 * This corresponds to the `[env.<name>]` section in your wrangler configuration file.
+	 * When set, the build output will use the environment-specific configuration
+	 * (e.g. `account_id`, `route`, `name`) instead of the top-level values.
+	 *
+	 * This sets the `CLOUDFLARE_ENV` environment variable used by `@cloudflare/vite-plugin`.
+	 *
+	 * @example
+	 * ```js
+	 * cloudflare({ cloudflareEnv: 'staging' })
+	 * ```
+	 */
+	cloudflareEnv?: string;
+
 	experimental?: Pick<
 		NonNullable<PluginConfig['experimental']>,
 		'headersAndRedirectsDevModeSupport'
@@ -115,6 +131,7 @@ export default function createIntegration({
 	sessionKVBindingName = DEFAULT_SESSION_KV_BINDING_NAME,
 	imagesBindingName = DEFAULT_IMAGES_BINDING_NAME,
 	prerenderEnvironment = 'workerd',
+	cloudflareEnv,
 	...cloudflareOptions
 }: Options = {}): AstroIntegration {
 	let _config: AstroConfig;
@@ -132,6 +149,12 @@ export default function createIntegration({
 			'astro:config:setup': ({ command, config, updateConfig, logger, addWatchFile }) => {
 				if (!!process.versions.webcontainer) {
 					throw new Error('`workerd` does not run on Stackblitz.');
+				}
+
+				// Forward the cloudflareEnv option to the CLOUDFLARE_ENV environment variable
+				// so that @cloudflare/vite-plugin resolves the correct wrangler environment config.
+				if (cloudflareEnv) {
+					process.env.CLOUDFLARE_ENV = cloudflareEnv;
 				}
 
 				let session = config.session;
